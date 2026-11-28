@@ -29,10 +29,10 @@ export const EventMetadataSchema = z.object({
 });
 export type EventMetadata = z.infer<typeof EventMetadataSchema>;
 
-export function createEventEnvelopeSchema<T extends z.ZodTypeAny>(
-  eventType: TopicName,
-  payloadSchema: T,
-) {
+export function createEventEnvelopeSchema<
+  TEventType extends TopicName,
+  T extends z.ZodTypeAny,
+>(eventType: TEventType, payloadSchema: T) {
   return EventMetadataSchema.extend({
     eventType: z.literal(eventType),
     payload: payloadSchema,

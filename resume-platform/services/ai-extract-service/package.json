@@ -1,0 +1,35 @@
+{
+  "name": "@resume-platform/ai-extract-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc -b",
+    "dev": "tsx watch src/index.ts",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\""
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^7.16.0",
+    "@resume-platform/config": "workspace:*",
+    "@resume-platform/contracts": "workspace:*",
+    "@resume-platform/llm": "workspace:*",
+    "@resume-platform/queue": "workspace:*",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "ioredis": "^5.6.1",
+    "pg": "^8.16.0",
+    "undici": "^7.10.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.1",
+    "@types/pg": "^8.11.14",
+    "@types/supertest": "^6.0.3",
+    "supertest": "^7.1.0",
+    "tsx": "^4.19.4"
+  }
+}

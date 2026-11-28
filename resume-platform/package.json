@@ -17,7 +17,8 @@
     "infra:down": "docker compose -f infra/docker-compose.yml down",
     "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
     "infra:bootstrap": "node infra/scripts/bootstrap-emulators.mjs",
-    "db:migrate": "node infra/scripts/migrate.mjs"
+    "db:migrate": "node infra/scripts/migrate.mjs",
+    "mock-evalora": "pnpm --filter @resume-platform/delivery-service run mock-evalora"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",
