@@ -1,9 +1,16 @@
+import type { Readable } from 'node:stream';
 import { Pool } from 'undici';
 
 export interface UpstreamResponse {
   statusCode: number;
   headers: Record<string, string | string[] | undefined>;
   body: unknown;
+}
+
+export interface UpstreamStreamResponse {
+  statusCode: number;
+  headers: Record<string, string | string[] | undefined>;
+  stream: Readable;
 }
 
 export interface UpstreamClient {
@@ -13,6 +20,11 @@ export interface UpstreamClient {
     body?: unknown;
     headers?: Record<string, string>;
   }) => Promise<UpstreamResponse>;
+  openStream?: (options: {
+    path: string;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+  }) => Promise<UpstreamStreamResponse>;
   ping: () => Promise<boolean>;
   close: () => Promise<void>;
 }
@@ -63,6 +75,26 @@ export class UndiciUpstreamClient implements UpstreamClient {
       statusCode: response.statusCode,
       headers: response.headers,
       body: parsed,
+    };
+  }
+
+  async openStream(options: {
+    path: string;
+    headers?: Record<string, string>;
+    signal?: AbortSignal;
+  }): Promise<UpstreamStreamResponse> {
+    const response = await this.pool.request({
+      path: options.path,
+      method: 'GET',
+      headers: options.headers,
+      headersTimeout: 10_000,
+      bodyTimeout: 0,
+      signal: options.signal,
+    });
+    return {
+      statusCode: response.statusCode,
+      headers: response.headers,
+      stream: response.body as unknown as Readable,
     };
   }
 

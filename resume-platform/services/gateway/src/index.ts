@@ -22,6 +22,7 @@ async function main() {
     SERVICE_NAME: z.string().default('gateway'),
     PORT: z.coerce.number().int().default(4000),
     INGEST_SERVICE_URL: z.string().url().default('http://localhost:4001'),
+    STATUS_SERVICE_URL: z.string().url().default('http://localhost:4005'),
     RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).default(60_000),
     RATE_LIMIT_MAX: z.coerce.number().int().min(1).default(1000),
     CORS_ORIGIN: z.string().default('*'),
@@ -68,11 +69,13 @@ async function main() {
 
   const authStore = new PostgresClientAuthStore(pool);
   const ingestClient = new UndiciUpstreamClient(env.INGEST_SERVICE_URL);
+  const statusClient = new UndiciUpstreamClient(env.STATUS_SERVICE_URL);
 
   const app = createGatewayApp({
     logger,
     authStore,
     ingestClient,
+    statusClient,
     rateLimitStore,
     rateLimitWindowMs: env.RATE_LIMIT_WINDOW_MS,
     rateLimitMax: env.RATE_LIMIT_MAX,
@@ -80,7 +83,14 @@ async function main() {
   });
 
   const server = app.listen(env.PORT, () => {
-    logger.info({ port: env.PORT, ingestServiceUrl: env.INGEST_SERVICE_URL }, 'gateway listening');
+    logger.info(
+      {
+        port: env.PORT,
+        ingestServiceUrl: env.INGEST_SERVICE_URL,
+        statusServiceUrl: env.STATUS_SERVICE_URL,
+      },
+      'gateway listening',
+    );
   });
 
   registerGracefulShutdown({
@@ -90,6 +100,7 @@ async function main() {
         server.close((err) => (err ? reject(err) : resolve()));
       });
       await ingestClient.close();
+      await statusClient.close();
       await redis.quit().catch(() => {});
       await pool.end();
       await telemetry.shutdown();
