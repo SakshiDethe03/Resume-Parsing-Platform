@@ -14,6 +14,11 @@ interface StoredSubscription {
 export class InMemoryQueueClient implements QueueClient {
   private readonly subscriptionsByTopic = new Map<string, Set<StoredSubscription>>();
   public readonly published = new Map<string, PlatformEvent[]>();
+  private readonly asyncDelivery: boolean;
+
+  constructor(options: { asyncDelivery?: boolean } = {}) {
+    this.asyncDelivery = options.asyncDelivery ?? false;
+  }
 
   async publish(
     topic: TopicName | string,
@@ -28,11 +33,18 @@ export class InMemoryQueueClient implements QueueClient {
     const subs = this.subscriptionsByTopic.get(topic);
     const messageId = randomUUID();
     if (subs && subs.size > 0) {
-      await Promise.all(
-        Array.from(subs)
-          .filter((sub) => sub.active)
-          .map((sub) => this.deliverWithRetry(sub, validated, messageId, attributes)),
-      );
+      const activeSubs = Array.from(subs).filter((sub) => sub.active);
+      if (this.asyncDelivery) {
+        setImmediate(() => {
+          void Promise.all(
+            activeSubs.map((sub) => this.deliverWithRetry(sub, validated, messageId, attributes)),
+          );
+        });
+      } else {
+        await Promise.all(
+          activeSubs.map((sub) => this.deliverWithRetry(sub, validated, messageId, attributes)),
+        );
+      }
     }
 
     return messageId;

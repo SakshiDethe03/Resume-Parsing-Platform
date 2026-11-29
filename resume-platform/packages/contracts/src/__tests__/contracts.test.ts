@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   MAX_UPLOAD_URLS_PER_REQUEST,
+  ParsedResumePayloadSchema,
   PlatformEventSchema,
   RequestUploadUrlsRequestSchema,
   TOPICS,
@@ -58,5 +59,24 @@ describe('@resume-platform/contracts', () => {
     const parsed = PlatformEventSchema.parse(envelope);
     expect(parsed.eventType).toBe('resume.uploaded');
     expect(dlqTopic(TOPICS.RESUME_UPLOADED)).toBe('resume.uploaded.dlq');
+  });
+
+  it('normalizes candidate phone to digits only and coerces yearsExperience to numeric', () => {
+    const parsed = ParsedResumePayloadSchema.parse({
+      candidate: {
+        name: 'Alice',
+        email: 'alice@example.com',
+        phone: 'Mobile: +91 98000-10007, ext',
+      },
+      resume: {
+        headline: 'SWE',
+        yearsExperience: '4.5 years',
+        summary: 'Backend',
+        skills: ['TypeScript'],
+      },
+    });
+
+    expect(parsed.candidate.phone).toBe('919800010007');
+    expect(parsed.resume.yearsExperience).toBe(4.5);
   });
 });

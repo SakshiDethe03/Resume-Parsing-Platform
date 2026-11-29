@@ -1,0 +1,93 @@
+{
+  "title": "Resume Intake Platform — Pipeline & Throughput",
+  "uid": "resume-platform-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Ingest Signed-URL Requests / sec",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(http_requests_total{service=\"ingest-service\",route=\"/v1/batches/:batchId/uploads\"}[1m]))",
+          "legendFormat": "URL Requests/s"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Ingest p99 Latency (ms)",
+      "type": "timeseries",
+      "gridPos": { "x": 8, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_ms_bucket{service=\"ingest-service\"}[1m])) by (le))",
+          "legendFormat": "p99 ms"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Pub/Sub Undelivered Backlog by Subscription",
+      "type": "timeseries",
+      "gridPos": { "x": 16, "y": 0, "w": 8, "h": 8 },
+      "targets": [
+        {
+          "expr": "pubsub_subscription_num_undelivered_messages",
+          "legendFormat": "{{subscription_id}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Stage Completion Rate (resumes / min)",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(resume_stage_transitions_total[1m])) by (status) * 60",
+          "legendFormat": "{{status}}"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "OpenRouter Token Usage & Fallback Rate",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 8, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(llm_tokens_total[1m])) by (direction, model)",
+          "legendFormat": "{{model}} ({{direction}})"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "PostgreSQL Active Connections vs Pool Max",
+      "type": "timeseries",
+      "gridPos": { "x": 0, "y": 16, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "pg_stat_activity_count",
+          "legendFormat": "{{state}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Evalora Delivery Outcomes & 429 Rate Limits",
+      "type": "timeseries",
+      "gridPos": { "x": 12, "y": 16, "w": 12, "h": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(evalora_delivery_responses_total[1m])) by (status_code)",
+          "legendFormat": "HTTP {{status_code}}"
+        }
+      ]
+    }
+  ]
+}

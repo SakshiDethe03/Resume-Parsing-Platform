@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createColumnHelper,
   flexRender,
@@ -28,6 +28,7 @@ const STATUS_OPTIONS = [
 ];
 
 const columnHelper = createColumnHelper<ResumeListItem>();
+const EMPTY_ROWS: ResumeListItem[] = [];
 
 export function BatchDetailPage() {
   const { batchId = '' } = useParams();
@@ -51,6 +52,7 @@ export function BatchDetailPage() {
         limit: 500,
       }),
     enabled: Boolean(batchId),
+    placeholderData: keepPreviousData,
   });
 
   useEffect(() => {
@@ -129,19 +131,28 @@ export function BatchDetailPage() {
     [],
   );
 
-  const rowsData = resumesQuery.data?.items ?? [];
+  const rowsData = resumesQuery.data?.items ?? EMPTY_ROWS;
   const table = useReactTable({
     data: rowsData,
     columns,
+    getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
   });
 
+  const tableRows = table.getRowModel().rows;
   const parentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    parentRef.current?.scrollTo({ top: 0 });
+  }, [statusFilter, searchText]);
+
   const rowVirtualizer = useVirtualizer({
-    count: table.getRowModel().rows.length,
+    count: tableRows.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => 46,
     overscan: 12,
+    useFlushSync: false,
+    getItemKey: (index) => tableRows[index]?.id ?? index,
   });
 
   if (summaryQuery.isLoading) {
@@ -250,36 +261,43 @@ export function BatchDetailPage() {
           </div>
 
           <div ref={parentRef} className="h-[440px] overflow-auto bg-slate-950/60">
-            <div
-              style={{
-                height: `${rowVirtualizer.getTotalSize()}px`,
-                position: 'relative',
-              }}
-            >
-              {rowVirtualizer.getVirtualItems().map((vRow) => {
-                const row = table.getRowModel().rows[vRow.index]!;
-                return (
-                  <div
-                    key={row.id}
-                    style={{
-                      position: 'absolute',
-                      top: 0,
-                      left: 0,
-                      width: '100%',
-                      height: `${vRow.size}px`,
-                      transform: `translateY(${vRow.start}px)`,
-                    }}
-                    className="grid grid-cols-6 items-center px-4 text-sm border-b border-slate-800/60 hover:bg-slate-900/60"
-                  >
-                    {row.getVisibleCells().map((cell) => (
-                      <div key={cell.id} className="truncate pr-2">
-                        {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                      </div>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
+            {tableRows.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-sm text-slate-400">
+                {resumesQuery.isFetching ? 'Filtering resumes...' : 'No resumes match the selected filter.'}
+              </div>
+            ) : (
+              <div
+                style={{
+                  height: `${rowVirtualizer.getTotalSize()}px`,
+                  position: 'relative',
+                }}
+              >
+                {rowVirtualizer.getVirtualItems().map((vRow) => {
+                  const row = tableRows[vRow.index];
+                  if (!row) return null;
+                  return (
+                    <div
+                      key={row.id}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        height: `${vRow.size}px`,
+                        transform: `translateY(${vRow.start}px)`,
+                      }}
+                      className="grid grid-cols-6 items-center px-4 text-sm border-b border-slate-800/60 hover:bg-slate-900/60"
+                    >
+                      {row.getVisibleCells().map((cell) => (
+                        <div key={cell.id} className="truncate pr-2">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
       </div>

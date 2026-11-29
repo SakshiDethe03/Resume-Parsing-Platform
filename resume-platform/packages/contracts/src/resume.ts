@@ -1,9 +1,28 @@
 import { z } from 'zod';
 
+const DigitsOnlyPhoneSchema = z.preprocess((val) => {
+  if (val === null || val === undefined || val === '') return null;
+  if (typeof val !== 'string') return val;
+  const digits = val.replace(/\D/g, '');
+  return digits.length >= 5 ? digits.slice(0, 20) : null;
+}, z.string().regex(/^\d{5,20}$/).nullable().optional());
+
+const NumericExperienceSchema = z.preprocess((val) => {
+  if (val === null || val === undefined || val === '') return null;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+  if (typeof val === 'string') {
+    const match = /(\d+(?:\.\d+)?)/.exec(val);
+    if (!match) return null;
+    const num = Number(match[1]);
+    return Number.isFinite(num) ? num : null;
+  }
+  return val;
+}, z.number().min(0).max(70).nullable().optional());
+
 export const CandidateSchema = z.object({
   name: z.string().trim().min(1).max(200),
   email: z.string().trim().email().nullable().optional(),
-  phone: z.string().trim().min(5).max(40).nullable().optional(),
+  phone: DigitsOnlyPhoneSchema,
 });
 export type Candidate = z.infer<typeof CandidateSchema>;
 
@@ -32,7 +51,7 @@ export type ProjectItem = z.infer<typeof ProjectItemSchema>;
 
 export const ParsedResumeContentSchema = z.object({
   headline: z.string().trim().max(300).default(''),
-  yearsExperience: z.number().min(0).max(70).nullable().optional(),
+  yearsExperience: NumericExperienceSchema,
   summary: z.string().trim().max(4000).default(''),
   skills: z.array(z.string().trim().min(1).max(120)).default([]),
   experience: z.array(ExperienceItemSchema).default([]),

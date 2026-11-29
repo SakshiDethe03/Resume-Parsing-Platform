@@ -18,7 +18,9 @@
     "infra:logs": "docker compose -f infra/docker-compose.yml logs -f",
     "infra:bootstrap": "node infra/scripts/bootstrap-emulators.mjs",
     "db:migrate": "node infra/scripts/migrate.mjs",
-    "mock-evalora": "pnpm --filter @resume-platform/delivery-service run mock-evalora"
+    "mock-evalora": "pnpm --filter @resume-platform/delivery-service run mock-evalora",
+    "fixtures:generate": "node loadtest/fixtures/generate-resumes.mjs",
+    "dev:local": "node infra/scripts/run-local.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.15.0",

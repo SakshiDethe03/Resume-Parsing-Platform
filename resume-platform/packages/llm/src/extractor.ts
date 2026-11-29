@@ -27,6 +27,62 @@ function stripJsonCodeFences(raw: string): string {
   return fenced?.[1]?.trim() ?? trimmed;
 }
 
+export function sanitizeSkillNames(skills: string[]): string[] {
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  for (const rawSkill of skills) {
+    for (const part of rawSkill.split(/[,;|•]+/)) {
+      let skill = part
+        .replace(/^(?:technical\s+)?skills?\s*:\s*/i, '')
+        .replace(/^[A-Za-z][A-Za-z0-9 &/]{1,30}:\s*/i, '')
+        .replace(
+          /^(?:proficient|experienced|expert|skilled|familiar|strong|advanced|intermediate|beginner|knowledge|hands-on)\s+(?:in|with|of|on)\s+/i,
+          '',
+        )
+        .replace(/\s*\([^)]*(?:yr|year|month|exp|beginner|intermediate|advanced|expert|proficient)[^)]*\)/gi, '')
+        .replace(/\s*[-–—]\s*\d+(?:\.\d+)?\+?\s*(?:yrs?|years?|months?)\b.*$/i, '')
+        .replace(/^[,:;•\-\s]+|[,:;•\-\s]+$/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
+      if (!skill || skill.length > 120) continue;
+      const key = skill.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      cleaned.push(skill);
+    }
+  }
+
+  return cleaned;
+}
+
+export function sanitizeParsedResume(data: ParsedResumePayload): ParsedResumePayload {
+  const rawPhone = data.candidate.phone ?? '';
+  const digits = rawPhone.replace(/\D/g, '');
+  const cleanPhone = digits.length >= 5 ? digits.slice(0, 20) : null;
+
+  const years =
+    data.resume.yearsExperience !== null &&
+    data.resume.yearsExperience !== undefined &&
+    Number.isFinite(data.resume.yearsExperience)
+      ? Math.max(0, Math.min(70, data.resume.yearsExperience))
+      : null;
+
+  return {
+    ...data,
+    candidate: {
+      ...data.candidate,
+      phone: cleanPhone,
+    },
+    resume: {
+      ...data.resume,
+      yearsExperience: years,
+      skills: sanitizeSkillNames(data.resume.skills),
+    },
+  };
+}
+
 function parseAndValidate(rawContent: string):
   | { ok: true; data: ParsedResumePayload }
   | { ok: false; error: string } {
@@ -50,7 +106,7 @@ function parseAndValidate(rawContent: string):
     return { ok: false, error: summary };
   }
 
-  return { ok: true, data: parsed.data };
+  return { ok: true, data: sanitizeParsedResume(parsed.data) };
 }
 
 /**

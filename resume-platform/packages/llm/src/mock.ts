@@ -46,6 +46,7 @@ export class MockLlmProvider implements LlmProvider {
 
     const emailMatch = EMAIL_REGEX.exec(rawText);
     const phoneMatch = PHONE_REGEX.exec(rawText);
+    const phoneDigits = phoneMatch ? phoneMatch[0].replace(/\D/g, '') : '';
     const yearsMatch = YEARS_REGEX.exec(rawText);
 
     const matchedSkills = KNOWN_SKILLS.filter((skill) =>
@@ -56,7 +57,7 @@ export class MockLlmProvider implements LlmProvider {
       candidate: {
         name: nameGuess,
         email: emailMatch ? emailMatch[0] : null,
-        phone: phoneMatch ? phoneMatch[0].trim() : null,
+        phone: phoneDigits.length >= 5 ? phoneDigits : null,
       },
       resume: {
         headline: firstLine.slice(0, 140) || 'Software Engineer',

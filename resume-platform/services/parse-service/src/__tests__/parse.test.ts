@@ -6,7 +6,7 @@ import { InMemoryQueueClient } from '@resume-platform/queue';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
 import { createParseHealthApp } from '../app.js';
-import { WorkerPoolTextExtractor } from '../extractor.js';
+import { WorkerPoolTextExtractor, normalizeExtractedText } from '../extractor.js';
 import { DisabledOcrProvider, MockOcrProvider } from '../ocr.js';
 import { ParseProcessor } from '../processor.js';
 import { InMemoryParseRepository } from '../repository.js';
@@ -444,5 +444,30 @@ describe('parse-service', () => {
     expect(health.status).toBe(200);
     expect(ready.status).toBe(200);
     expect(ready.body.checks).toEqual({ database: true, queue: true });
+  });
+
+  it('cleans unnecessary commas, colons, bullets, and spacing while preserving URLs, emails, and numbers', () => {
+    const raw = [
+      'Alice  Sharma  ,  ,',
+      'Email : : alice@example.com ,  Portfolio : https://github.com/alice:443,',
+      'Skills : , TypeScript,Node.js, , PostgreSQL ,',
+      ': , :',
+      '• , Built  micro-\nservices handling 1,000 req/s:',
+      'Experience :',
+      ', Senior Engineer , Acme Corp',
+    ].join('\n');
+
+    const cleaned = normalizeExtractedText(raw);
+
+    expect(cleaned).toBe(
+      [
+        'Alice Sharma',
+        'Email: alice@example.com, Portfolio: https://github.com/alice:443',
+        'Skills: TypeScript, Node.js, PostgreSQL',
+        '- Built microservices handling 1,000 req/s',
+        'Experience',
+        'Senior Engineer, Acme Corp',
+      ].join('\n'),
+    );
   });
 });

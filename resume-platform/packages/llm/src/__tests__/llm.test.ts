@@ -133,4 +133,52 @@ describe('@resume-platform/llm', () => {
     expect(res.model).toBe('fallback-model');
     expect(res.parsedData.candidate.name).toBe('Fallback Candidate');
   });
+
+  it('sanitizes phone to digits only, yearsExperience to numeric, and skills to skill names only', async () => {
+    const provider: LlmProvider = {
+      complete: async (req) => ({
+        content: JSON.stringify({
+          candidate: {
+            name: 'Priya',
+            email: 'priya@example.com',
+            phone: 'Tel: +91, 98765-43210 (home)',
+          },
+          resume: {
+            headline: 'Engineer',
+            yearsExperience: '3.5+ years',
+            summary: 'Backend developer',
+            skills: [
+              'Languages: TypeScript, Node.js (3 years)',
+              'Proficient in PostgreSQL - 2 yrs',
+              'Docker,',
+              'typescript',
+            ],
+            experience: [],
+            education: [],
+            projects: [],
+            certifications: [],
+          },
+          confidence: 0.9,
+        }),
+        model: req.model,
+        tokensIn: 50,
+        tokensOut: 40,
+      }),
+    };
+
+    const extractor = new ResumeLlmExtractor({
+      provider,
+      primaryModel: 'test-model',
+    });
+
+    const res = await extractor.extract({ resumeText: 'Priya priya@example.com' });
+    expect(res.parsedData.candidate.phone).toBe('919876543210');
+    expect(res.parsedData.resume.yearsExperience).toBe(3.5);
+    expect(res.parsedData.resume.skills).toEqual([
+      'TypeScript',
+      'Node.js',
+      'PostgreSQL',
+      'Docker',
+    ]);
+  });
 });

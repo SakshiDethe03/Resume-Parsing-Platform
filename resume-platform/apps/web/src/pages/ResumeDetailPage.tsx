@@ -45,11 +45,12 @@ export function ResumeDetailPage() {
   const saveMutation = useMutation({
     mutationFn: (deliverNow: boolean) => {
       const existing = data?.parsedData;
+      const phoneDigits = phone.replace(/\D/g, '');
       const payload: ParsedResumePayload = {
         candidate: {
           name: name.trim() || 'Candidate',
           email: email.trim() || null,
-          phone: phone.trim() || null,
+          phone: phoneDigits.length >= 5 ? phoneDigits.slice(0, 20) : null,
         },
         resume: {
           headline: headline.trim(),
@@ -177,10 +178,11 @@ export function ResumeDetailPage() {
               />
             </div>
             <div>
-              <label className="block text-xs text-slate-400 mb-1">Phone</label>
+              <label className="block text-xs text-slate-400 mb-1">Phone (digits only)</label>
               <input
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                inputMode="numeric"
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
               />
             </div>

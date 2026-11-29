@@ -111,6 +111,10 @@ const SYSTEM_PROMPT = [
   'Extract only factual information present in the resume into valid JSON matching the required schema.',
   'Never invent or guess an email address, phone number, company, or degree that is not explicitly present.',
   'If candidate email is missing, set candidate.email to null.',
+  'FORMAT RULES:',
+  '1) candidate.phone MUST contain digits only (0-9) with no spaces, plus signs, dashes, commas, or words (or null if missing).',
+  '2) resume.yearsExperience MUST be a pure number (e.g. 2 or 3.5), never text like "2 years".',
+  '3) resume.skills MUST be an array of concise skill names only (e.g. ["TypeScript", "React"]), with no category prefixes (like "Languages:"), proficiency words, durations, or trailing punctuation.',
   'Respond with JSON only and no markdown fences.',
 ].join(' ');
 

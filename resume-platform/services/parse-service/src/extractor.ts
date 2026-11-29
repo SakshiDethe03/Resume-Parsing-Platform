@@ -18,12 +18,86 @@ export interface ExtractWorkerOutput {
 }
 
 export function normalizeExtractedText(raw: string): string {
-  return raw
-    .replace(/\r\n/g, '\n')
-    .replace(/\u0000/g, '')
-    .replace(/[ \t]+\n/g, '\n')
+  const protectedTokens: string[] = [];
+  const maskToken = (match: string): string => {
+    const idx = protectedTokens.length;
+    protectedTokens.push(match);
+    return `__PROTECTED_${idx}__`;
+  };
+
+  let text = raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[\u00A0\u2002-\u200A\u202F\u205F\u3000]/g, ' ');
+
+  // Protect URLs, mailto links, and email addresses from punctuation rewriting.
+  text = text.replace(/(?:https?:\/\/|mailto:)[^\s,;]+/gi, (match) => {
+    const trailing = /[,:;]+$/.exec(match)?.[0] ?? '';
+    const core = trailing ? match.slice(0, -trailing.length) : match;
+    return `${maskToken(core)}${trailing}`;
+  });
+  text = text.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g, maskToken);
+
+  // Rejoin lowercase words split by PDF line-wrap hyphenation.
+  text = text.replace(/([a-z]{2,})-\n([a-z]{2,})/g, '$1$2');
+
+  const cleanedLines: string[] = [];
+  for (const rawLine of text.split('\n')) {
+    let line = rawLine
+      .replace(/^\s*[•▪◦‣●■□]+\s*/g, '- ')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+
+    if (!line) {
+      cleanedLines.push('');
+      continue;
+    }
+
+    // Strip leading stray punctuation (preserving optional bullet prefix).
+    line = line.replace(/^([-*])\s*[,:;]+\s*/g, '$1 ').replace(/^[,:;]+\s*/g, '');
+
+    // Remove spaces before commas, colons, and semicolons.
+    line = line.replace(/[ \t]+([,:;])/g, '$1');
+
+    // Collapse repeated punctuation like ",,", "::", ";;".
+    line = line
+      .replace(/,{2,}/g, ',')
+      .replace(/:{2,}/g, ':')
+      .replace(/;{2,}/g, ';');
+
+    // Clean mixed adjacent punctuation such as "Skills: , TypeScript" or "Name, : Alice".
+    line = line
+      .replace(/:\s*[,;]+/g, ':')
+      .replace(/[,;]\s*:+/g, ',');
+
+    // Ensure one space after comma/colon/semicolon when immediately followed by a letter.
+    line = line
+      .replace(/([,;])([A-Za-z])/g, '$1 $2')
+      .replace(/:([A-Za-z])/g, ': $1');
+
+    // Strip any remaining leading/trailing stray commas, colons, and semicolons on the line.
+    line = line
+      .replace(/^([-*])\s*[,:;]+\s*/g, '$1 ')
+      .replace(/^[,:;]+\s*/g, '')
+      .replace(/[,:;]+\s*$/g, '')
+      .replace(/[ \t]{2,}/g, ' ')
+      .trim();
+
+    // Drop lines that only contain orphan separators/punctuation.
+    if (!line || /^[-|•*.,:;]+$/.test(line)) {
+      continue;
+    }
+
+    cleanedLines.push(line);
+  }
+
+  let result = cleanedLines
+    .join('\n')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
+
+  result = result.replace(/__PROTECTED_(\d+)__/g, (_m, idx) => protectedTokens[Number(idx)] ?? '');
+  return result;
 }
 
 /**

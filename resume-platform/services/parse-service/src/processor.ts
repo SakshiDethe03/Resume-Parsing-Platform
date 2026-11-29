@@ -6,7 +6,7 @@ import {
   type ResumeUploadedEvent,
 } from '@resume-platform/contracts';
 import type { QueueClient } from '@resume-platform/queue';
-import type { TextExtractor } from './extractor.js';
+import { normalizeExtractedText, type TextExtractor } from './extractor.js';
 import type { OcrProvider } from './ocr.js';
 import type { ParseRepository, ReusableContentResult } from './repository.js';
 import type { ObjectStorageClient } from './storage.js';
@@ -99,8 +99,9 @@ export class ParseProcessor {
         fileName,
         fileKey,
       });
-      if (ocrResult.text.trim().length > finalText.length) {
-        finalText = ocrResult.text.trim();
+      const normalizedOcr = normalizeExtractedText(ocrResult.text);
+      if (normalizedOcr.length > finalText.length) {
+        finalText = normalizedOcr;
         method = 'ocr';
       }
     }

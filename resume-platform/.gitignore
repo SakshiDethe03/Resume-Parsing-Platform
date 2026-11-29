@@ -31,6 +31,7 @@ credentials*.json
 # Test coverage & local raw resume samples
 coverage/
 loadtest/fixtures/real/
+loadtest/fixtures/generated/
 
 # Logs
 *.log

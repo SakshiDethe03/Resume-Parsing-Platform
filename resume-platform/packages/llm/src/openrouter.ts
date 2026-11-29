@@ -59,6 +59,23 @@ export class OpenRouterClient implements LlmProvider {
   }
 
   async complete(req: LlmCompletionRequest): Promise<LlmCompletionResponse> {
+    try {
+      return await this.sendCompletion(req);
+    } catch (err: unknown) {
+      const isFormatUnsupported =
+        req.responseFormat !== undefined &&
+        err instanceof LlmExtractionError &&
+        (err.code === 'OPENROUTER_HTTP_400' || err.code === 'OPENROUTER_HTTP_422') &&
+        /response_format|json_schema|structured|schema/i.test(err.message);
+
+      if (isFormatUnsupported) {
+        return this.sendCompletion({ ...req, responseFormat: undefined });
+      }
+      throw err;
+    }
+  }
+
+  private async sendCompletion(req: LlmCompletionRequest): Promise<LlmCompletionResponse> {
     const payload = {
       model: req.model,
       messages: req.messages,

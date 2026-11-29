@@ -32,12 +32,21 @@ export const BaseEnvSchema = z.object({
 export type BaseEnv = z.infer<typeof BaseEnvSchema>;
 
 /**
- * Loads a local .env file when present without overriding explicit process environment variables.
+ * Loads a local .env file from cwd or ancestor directories (monorepo root)
+ * without overriding explicit process environment variables.
  */
 export function loadDotenvIfPresent(envPath = '.env'): void {
-  const fullPath = resolve(process.cwd(), envPath);
-  if (existsSync(fullPath)) {
-    dotenv.config({ path: fullPath, override: false });
+  const candidates = [
+    resolve(process.cwd(), envPath),
+    resolve(process.cwd(), '..', envPath),
+    resolve(process.cwd(), '../..', envPath),
+  ];
+
+  for (const candidate of candidates) {
+    if (existsSync(candidate)) {
+      dotenv.config({ path: candidate, override: false });
+      return;
+    }
   }
 }
 
